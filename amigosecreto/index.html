@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amigo Secreto 🎁</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #7f1d1d 0%, #b91c1c 45%, #14532d 100%);
+    color: #1f2937; display: flex; justify-content: center; align-items: flex-start;
+    padding: 40px 14px;
+  }
+  .card {
+    background: #fffdf8; width: 100%; max-width: 440px; border-radius: 20px;
+    padding: 28px 22px; box-shadow: 0 20px 50px rgba(0,0,0,.35); text-align: center;
+  }
+  h1 { margin: 0 0 18px; font-size: 1.8rem; color: #991b1b; }
+  h2 { margin: 6px 0; font-size: 1.5rem; }
+  button {
+    font: inherit; font-weight: 700; border: 0; border-radius: 12px; cursor: pointer;
+    width: 100%; padding: 16px; font-size: 1.1rem; margin-top: 16px;
+    background: #b91c1c; color: #fff;
+  }
+  button.green { background: #15803d; }
+  button:disabled { opacity: .5; cursor: wait; }
+  button:active { transform: scale(.98); }
+  .gift { font-size: 4rem; }
+  .name {
+    font-size: 2.4rem; font-weight: 800; color: #15803d; margin: 16px 0;
+    animation: pop .5s ease; word-break: break-word;
+  }
+  @keyframes pop { 0% { transform: scale(.3); opacity: 0 } 80% { transform: scale(1.1) } 100% { transform: scale(1); opacity: 1 } }
+  .small { color: #6b7280; font-size: .9rem; }
+  .erro { color: #b91c1c; }
+  .spin { display: inline-block; animation: girar 1s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .teste { background: #fefce8; color: #713f12; border-radius: 12px; padding: 10px 12px; font-size: .85rem; margin-bottom: 16px; text-align: left; }
+  .teste select { width: 100%; margin-top: 8px; padding: 8px; border-radius: 8px; border: 1px solid #fde68a; font: inherit; }
+  .teste button { margin-top: 8px; padding: 8px; font-size: .85rem; background: #fde68a; color: #713f12; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="teste" class="teste hidden">
+    <b>🧪 Modo teste</b> — o sorteio fica só neste navegador. <span id="teste-info"></span>
+    <select id="teste-pessoa"></select>
+    <button id="zerar">Zerar teste</button>
+  </div>
+
+  <h1>🎁 Amigo Secreto</h1>
+
+  <div id="v-carregando">
+    <div class="gift spin">🎁</div>
+    <p class="small">Carregando...</p>
+  </div>
+
+  <div id="v-erro" class="hidden">
+    <div class="gift">🔗</div>
+    <p class="erro" id="erro-texto"></p>
+  </div>
+
+  <div id="v-ola" class="hidden">
+    <div class="gift">🎄</div>
+    <h2 id="ola"></h2>
+    <p id="ola-texto"></p>
+    <button id="sortear">Sortear</button>
+    <button id="ver" class="green hidden">Ver quem eu tirei</button>
+  </div>
+
+  <div id="v-res" class="hidden">
+    <div class="gift">🎉</div>
+    <p id="res-texto"></p>
+    <div class="name" id="tirou"></div>
+    <p class="small">Guarde segredo! 🤐</p>
+    <button class="green" id="esconder">Esconder</button>
+  </div>
+</div>
+
+<script>
+// Cole aqui a URL do App da Web do Google Apps Script (termina em /exec)
+const API_URL = 'https://script.google.com/macros/s/AKfycbyDbg0SydidkJsKO2vfhnZib1Oi3JedjoUl3K_3gVohijREKvNbDJzF-tOZ1nAFuFyv/exec';
+
+const NOMES_TESTE = ['Suely', 'Maria Clara', 'Ronaldo', 'Deusdete', 'Nilva', 'Letícia', 'Ricardo', 'Dmitri', 'Kezia', 'Dona Maria'];
+const TESTE = API_URL.startsWith('COLE');
+
+const $ = id => document.getElementById(id);
+let chave = new URLSearchParams(location.search).get('p') || '';
+let pessoa = null; // { nome, tirou }
+
+function tela(id) {
+  ['v-carregando', 'v-erro', 'v-ola', 'v-res'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+}
+function erro(msg) { $('erro-texto').textContent = msg; tela('v-erro'); }
+
+async function chamar(params) {
+  if (TESTE) return simular(params);
+  const r = await fetch(API_URL + '?' + new URLSearchParams(params));
+  return r.json();
+}
+
+function mostrarOla() {
+  $('ola').textContent = `Olá, ${pessoa.nome}!`;
+  if (pessoa.tirou) {
+    $('ola-texto').textContent = 'Você já fez seu sorteio.';
+    $('sortear').classList.add('hidden');
+    $('ver').classList.remove('hidden');
+  } else {
+    $('ola-texto').textContent = 'Confira se ninguém está olhando a tela e sorteie seu amigo secreto.';
+    $('sortear').classList.remove('hidden');
+    $('ver').classList.add('hidden');
+  }
+  tela('v-ola');
+}
+function mostrarResultado(novo) {
+  $('res-texto').textContent = novo ? `${pessoa.nome}, você tirou:` : `${pessoa.nome}, seu amigo secreto é:`;
+  $('tirou').textContent = pessoa.tirou;
+  tela('v-res');
+}
+
+async function iniciar() {
+  if (!chave) {
+    return erro(TESTE ? 'Escolha alguém na caixa amarela para simular o link da pessoa.'
+                      : 'Abra esta página pelo link que você recebeu do organizador.');
+  }
+  tela('v-carregando');
+  try {
+    const r = await chamar({ acao: 'quem', t: chave });
+    if (!r.ok) return erro(r.erro);
+    pessoa = { nome: r.nome, tirou: r.tirou };
+    mostrarOla();
+  } catch (e) {
+    erro('Não consegui conectar. Verifique a internet e recarregue a página.');
+  }
+}
+
+$('sortear').onclick = async () => {
+  $('sortear').disabled = true;
+  tela('v-carregando');
+  try {
+    const r = await chamar({ acao: 'sortear', t: chave });
+    if (!r.ok) return erro(r.erro);
+    pessoa.tirou = r.tirou;
+    mostrarResultado(true);
+    atualizarTeste();
+  } catch (e) {
+    erro('Erro de conexão. Recarregue a página e tente de novo.');
+  } finally {
+    $('sortear').disabled = false;
+  }
+};
+$('ver').onclick = () => mostrarResultado(false);
+$('esconder').onclick = () => { $('tirou').textContent = ''; mostrarOla(); };
+
+/* ---------- MODO TESTE: imita a planilha no navegador, com as mesmas regras ---------- */
+const KEY_TESTE = 'amigoSecreto_teste2';
+let memTeste = {};
+function lerTeste() { try { return JSON.parse(localStorage.getItem(KEY_TESTE)) || memTeste; } catch (e) { return memTeste; } }
+function gravarTeste(v) { memTeste = v; try { localStorage.setItem(KEY_TESTE, JSON.stringify(v)); } catch (e) {} }
+
+async function simular(p) {
+  await new Promise(r => setTimeout(r, 500));
+  const nome = NOMES_TESTE.find(n => n === p.t); // no teste, a "chave" é o próprio nome
+  if (!nome) return { ok: false, erro: 'Link inválido. Peça o seu link ao organizador.' };
+  const sorteio = lerTeste();
+  if (p.acao === 'quem' || sorteio[nome]) return { ok: true, nome, tirou: sorteio[nome] || null };
+  const tirados = new Set(Object.values(sorteio));
+  const disponiveis = NOMES_TESTE.filter(n => !tirados.has(n));
+  const pendentes = NOMES_TESTE.filter(n => !sorteio[n]);
+  let opcoes = disponiveis.filter(n => n !== nome);
+  if (pendentes.length === 2) {
+    const outro = pendentes.find(n => n !== nome);
+    if (disponiveis.includes(outro)) opcoes = [outro];
+  }
+  const escolhido = opcoes[Math.floor(Math.random() * opcoes.length)];
+  sorteio[nome] = escolhido;
+  gravarTeste(sorteio);
+  return { ok: true, nome, tirou: escolhido };
+}
+function atualizarTeste() {
+  if (!TESTE) return;
+  const s = lerTeste();
+  $('teste-info').textContent = `${Object.keys(s).length} de ${NOMES_TESTE.length} já sortearam.`;
+  $('teste-pessoa').innerHTML = '<option value="">Simular o link de…</option>' +
+    NOMES_TESTE.map(n => `<option value="${n}">${s[n] ? '✓ ' : ''}${n}</option>`).join('');
+  $('teste-pessoa').value = chave;
+}
+if (TESTE) {
+  $('teste').classList.remove('hidden');
+  $('teste-pessoa').onchange = e => { chave = e.target.value; iniciar(); };
+  $('zerar').onclick = () => { gravarTeste({}); chave = ''; atualizarTeste(); iniciar(); };
+  atualizarTeste();
+}
+
+iniciar();
+</script>
+</body>
+</html>
