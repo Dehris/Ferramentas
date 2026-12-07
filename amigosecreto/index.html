@@ -40,6 +40,22 @@
   .teste { background: #fefce8; color: #713f12; border-radius: 12px; padding: 10px 12px; font-size: .85rem; margin-bottom: 16px; text-align: left; }
   .teste select { width: 100%; margin-top: 8px; padding: 8px; border-radius: 8px; border: 1px solid #fde68a; font: inherit; }
   .teste button { margin-top: 8px; padding: 8px; font-size: .85rem; background: #fde68a; color: #713f12; }
+  .pref { margin-top: 22px; padding-top: 18px; border-top: 1px dashed #e5e7eb; text-align: left; }
+  .pref label { font-weight: 700; font-size: .95rem; display: block; margin-bottom: 4px; }
+  .pref .small { margin: 0 0 8px; }
+  textarea {
+    width: 100%; min-height: 80px; padding: 12px; font: inherit; font-size: 1rem;
+    border: 2px solid #e5e7eb; border-radius: 12px; outline: none; resize: vertical;
+  }
+  textarea:focus { border-color: #15803d; }
+  .pref button { margin-top: 8px; padding: 12px; font-size: 1rem; }
+  .salvo { color: #15803d; font-size: .9rem; min-height: 1.2em; margin-top: 6px; }
+  .dica {
+    background: #f0fdf4; border-radius: 12px; padding: 12px 14px; margin: 4px 0 6px;
+    text-align: left; color: #14532d; white-space: pre-wrap; word-break: break-word;
+  }
+  .dica b { display: block; margin-bottom: 4px; }
+  .dica.vazia { background: #f3f4f6; color: #6b7280; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -69,12 +85,21 @@
     <p id="ola-texto"></p>
     <button id="sortear">Sortear</button>
     <button id="ver" class="green hidden">Ver quem eu tirei</button>
+
+    <div class="pref">
+      <label for="minha-pref">🎁 Minha sugestão de presente</label>
+      <p class="small">Quem tirar você vai ver isso. Pode mudar quando quiser.</p>
+      <textarea id="minha-pref" maxlength="300" placeholder="Ex.: livro, perfume, algo pra cozinha… tamanho de roupa, cores que gosto"></textarea>
+      <button class="green" id="salvar-pref">Salvar sugestão</button>
+      <div class="salvo" id="pref-msg"></div>
+    </div>
   </div>
 
   <div id="v-res" class="hidden">
     <div class="gift">🎉</div>
     <p id="res-texto"></p>
     <div class="name" id="tirou"></div>
+    <div class="dica" id="dica"></div>
     <p class="small">Guarde segredo! 🤐</p>
     <button class="green" id="esconder">Esconder</button>
   </div>
@@ -118,8 +143,28 @@ function mostrarOla() {
 function mostrarResultado(novo) {
   $('res-texto').textContent = novo ? `${pessoa.nome}, você tirou:` : `${pessoa.nome}, seu amigo secreto é:`;
   $('tirou').textContent = pessoa.tirou;
+  const d = $('dica');
+  d.innerHTML = '';
+  const t = document.createElement('b');
+  t.textContent = `Sugestão de presente de ${pessoa.tirou}:`;
+  d.append(t, document.createTextNode(pessoa.prefAmigo || 'Ainda não escreveu. Abra seu link mais tarde para ver se já tem.'));
+  d.classList.toggle('vazia', !pessoa.prefAmigo);
   tela('v-res');
 }
+
+$('salvar-pref').onclick = async () => {
+  const b = $('salvar-pref');
+  b.disabled = true;
+  $('pref-msg').textContent = 'Salvando...';
+  try {
+    const r = await chamar({ acao: 'preferencia', t: chave, texto: $('minha-pref').value });
+    $('pref-msg').textContent = r.ok ? 'Sugestão salva! ✓' : r.erro;
+  } catch (e) {
+    $('pref-msg').textContent = 'Erro de conexão. Tente de novo.';
+  } finally {
+    b.disabled = false;
+  }
+};
 
 async function iniciar() {
   if (!chave) {
@@ -130,7 +175,8 @@ async function iniciar() {
   try {
     const r = await chamar({ acao: 'quem', t: chave });
     if (!r.ok) return erro(r.erro);
-    pessoa = { nome: r.nome, tirou: r.tirou };
+    pessoa = { nome: r.nome, tirou: r.tirou, prefAmigo: r.prefAmigo || '' };
+    $('minha-pref').value = r.minhaPref || '';
     mostrarOla();
   } catch (e) {
     erro('Não consegui conectar. Verifique a internet e recarregue a página.');
@@ -144,6 +190,7 @@ $('sortear').onclick = async () => {
     const r = await chamar({ acao: 'sortear', t: chave });
     if (!r.ok) return erro(r.erro);
     pessoa.tirou = r.tirou;
+    pessoa.prefAmigo = r.prefAmigo || '';
     mostrarResultado(true);
     atualizarTeste();
   } catch (e) {
@@ -152,11 +199,19 @@ $('sortear').onclick = async () => {
     $('sortear').disabled = false;
   }
 };
-$('ver').onclick = () => mostrarResultado(false);
+$('ver').onclick = async () => {
+  try {
+    const r = await chamar({ acao: 'quem', t: chave });
+    if (r.ok) pessoa.prefAmigo = r.prefAmigo || '';
+  } catch (e) {}
+  mostrarResultado(false);
+};
 $('esconder').onclick = () => { $('tirou').textContent = ''; mostrarOla(); };
 
 /* ---------- MODO TESTE: imita a planilha no navegador, com as mesmas regras ---------- */
 const KEY_TESTE = 'amigoSecreto_teste2';
+const KEY_PREF = 'amigoSecreto_teste_pref';
+function lerPref() { try { return JSON.parse(localStorage.getItem(KEY_PREF)) || {}; } catch (e) { return {}; } }
 let memTeste = {};
 function lerTeste() { try { return JSON.parse(localStorage.getItem(KEY_TESTE)) || memTeste; } catch (e) { return memTeste; } }
 function gravarTeste(v) { memTeste = v; try { localStorage.setItem(KEY_TESTE, JSON.stringify(v)); } catch (e) {} }
@@ -166,7 +221,15 @@ async function simular(p) {
   const nome = NOMES_TESTE.find(n => n === p.t); // no teste, a "chave" é o próprio nome
   if (!nome) return { ok: false, erro: 'Link inválido. Peça o seu link ao organizador.' };
   const sorteio = lerTeste();
-  if (p.acao === 'quem' || sorteio[nome]) return { ok: true, nome, tirou: sorteio[nome] || null };
+  const prefs = lerPref();
+  if (p.acao === 'preferencia') {
+    prefs[nome] = String(p.texto || '').trim().slice(0, 300);
+    try { localStorage.setItem(KEY_PREF, JSON.stringify(prefs)); } catch (e) {}
+    return { ok: true, minhaPref: prefs[nome] };
+  }
+  if (p.acao === 'quem' || sorteio[nome]) {
+    return { ok: true, nome, tirou: sorteio[nome] || null, minhaPref: prefs[nome] || '', prefAmigo: prefs[sorteio[nome]] || '' };
+  }
   const tirados = new Set(Object.values(sorteio));
   const disponiveis = NOMES_TESTE.filter(n => !tirados.has(n));
   const pendentes = NOMES_TESTE.filter(n => !sorteio[n]);
@@ -178,7 +241,7 @@ async function simular(p) {
   const escolhido = opcoes[Math.floor(Math.random() * opcoes.length)];
   sorteio[nome] = escolhido;
   gravarTeste(sorteio);
-  return { ok: true, nome, tirou: escolhido };
+  return { ok: true, nome, tirou: escolhido, prefAmigo: prefs[escolhido] || '' };
 }
 function atualizarTeste() {
   if (!TESTE) return;
