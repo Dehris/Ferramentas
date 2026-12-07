@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amigo Secreto 🎁</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #7f1d1d 0%, #b91c1c 45%, #14532d 100%);
+    color: #1f2937; display: flex; justify-content: center; align-items: flex-start;
+    padding: 40px 14px;
+  }
+  .card {
+    background: #fffdf8; width: 100%; max-width: 440px; border-radius: 20px;
+    padding: 28px 22px; box-shadow: 0 20px 50px rgba(0,0,0,.35); text-align: center;
+  }
+  h1 { margin: 0 0 4px; font-size: 1.8rem; color: #991b1b; }
+  .sub { color: #6b7280; margin: 0 0 22px; }
+  input {
+    width: 100%; padding: 14px; font-size: 1.1rem; border: 2px solid #e5e7eb;
+    border-radius: 12px; outline: none; text-align: center;
+  }
+  input:focus { border-color: #b91c1c; }
+  button {
+    font: inherit; font-weight: 700; border: 0; border-radius: 12px; cursor: pointer;
+    width: 100%; padding: 16px; font-size: 1.1rem; margin-top: 12px;
+    background: #b91c1c; color: #fff;
+  }
+  button.green { background: #15803d; }
+  button.light { background: #f3f4f6; color: #374151; }
+  button:active { transform: scale(.98); }
+  .msg { color: #b91c1c; min-height: 1.3em; margin-top: 10px; font-size: .95rem; }
+  .gift { font-size: 4rem; }
+  .name {
+    font-size: 2.4rem; font-weight: 800; color: #15803d; margin: 16px 0;
+    animation: pop .5s ease; word-break: break-word;
+  }
+  @keyframes pop { 0% { transform: scale(.3); opacity: 0 } 80% { transform: scale(1.1) } 100% { transform: scale(1); opacity: 1 } }
+  .small { color: #6b7280; font-size: .9rem; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🎁 Amigo Secreto</h1>
+  <p class="sub">9 participantes · cada um vê só o seu</p>
+
+  <div id="v-nome">
+    <div class="gift">🎄</div>
+    <input id="nome" type="text" placeholder="Digite seu nome" autocomplete="off">
+    <button id="ok">Sortear</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div id="v-conf" class="hidden">
+    <div class="gift">🤫</div>
+    <h2 id="conf"></h2>
+    <p>Confira se ninguém está olhando a tela!</p>
+    <button id="revelar">Revelar quem eu tirei</button>
+    <button class="light" id="voltar">Não sou eu, voltar</button>
+  </div>
+
+  <div id="v-res" class="hidden">
+    <div class="gift">🎉</div>
+    <p>Você tirou:</p>
+    <div class="name" id="tirou"></div>
+    <p class="small">Guarde segredo! 🤐</p>
+    <button class="green" id="esconder">Esconder</button>
+  </div>
+</div>
+
+<script>
+const D = JSON.parse(atob('91XXi0DM20kQQRkciACLikHblV3UisFI6ISesVWdzJCIs0lI9UlcOVGUDRnIgwiIpJHdp1GRisFI6ISayRXatRmIgwSXiUnNyx0U2p3biACLi8GZyF2YpJlIbBiOi8GZyF2YpJnIgwSXi0TPBRma2czTZ9CV0JCIsISYyFGbDBSYpJXYNJyWgojIhJXYsNGIhlmch1mIgwSXi0TU4lDaGR0VuNjNNpkZqFnIgwiIhZHbp5kIbBiOiEmdslmbiACLdJSPwsETY9CVxJCIsISZ0VGZzVXZEJyWgojIlRXZkNXdlRmIgwSXi0zZ6JWapF2SPBlevJCIsISYpNGZlBDM1xFdlxkIbBiOiEWajlGdlxmIgwSXi0zdqN2aHdVbQBlexJCIsIybkxWYu9mUisFI6IybkxWYu9mciACLdJSP9EEZqNkNPZlbURnIgwiIhlmeltkIbBiOiEWa6V2aisHI6ICZiACLdBzNxACL2ETMgwSM1ACLyYTMgwiM3ACL3ETMgwyMzEDIsADIsMTOgwyNyACL5kTMgwCNwIDIsATOgwyN4EDIsYDOgwSMzIzWgojIrJye'.split('').reverse().join('')));
+const $ = id => document.getElementById(id);
+let atual = null;
+
+function norm(s) {
+  return s.toLowerCase().trim().replace(/\s+/g, ' ')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+function dec(b64) {
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)).map((x, i) => x ^ D.k[i % D.k.length]);
+  return new TextDecoder().decode(bytes);
+}
+function tela(id) {
+  ['v-nome', 'v-conf', 'v-res'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+}
+
+function confirmar() {
+  const entrada = D.d[norm($('nome').value)];
+  if (!entrada) {
+    $('msg').textContent = 'Nome não encontrado na lista de participantes.';
+    return;
+  }
+  $('msg').textContent = '';
+  atual = entrada;
+  $('conf').textContent = `Você é ${entrada[0]}?`;
+  tela('v-conf');
+}
+$('ok').onclick = confirmar;
+$('nome').addEventListener('keydown', e => { if (e.key === 'Enter') confirmar(); });
+$('voltar').onclick = () => { atual = null; tela('v-nome'); };
+$('revelar').onclick = () => {
+  $('tirou').textContent = dec(atual[1]);
+  tela('v-res');
+};
+$('esconder').onclick = () => {
+  $('tirou').textContent = '';
+  $('nome').value = '';
+  atual = null;
+  tela('v-nome');
+};
+</script>
+</body>
+</html>
