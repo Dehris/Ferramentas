@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gravador NFC</title>
+<meta name="description" content="Grava a numeração das tags NFC dos pedidos (Android + Chrome).">
+<meta name="theme-color" content="#1F5EFF">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* VOICE: ferramenta de bancada, direta. IDEA: etiqueta de numeração. COLOUR: azul NFC + branco. TYPE: sistema. LAYOUT: uma coluna. */
+:root{color-scheme:light dark;--bg:light-dark(#F2F4F8,#0E1320);--card:light-dark(#fff,#182033);--ink:light-dark(#151A23,#EEF2F8);--soft:light-dark(#5E6878,#9AA6B8);--line:light-dark(#DCE1E8,#2A3550);--blue:#1F5EFF;--ok:#13965A;--err:#D23434;--warn:#C27400}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:16px 16px 48px}
+header{display:flex;align-items:center;gap:12px;padding:6px 0 16px}
+header img{width:40px;height:40px;border-radius:10px}
+h1{font-size:22px;margin:0;line-height:1.1}
+h2{font-size:20px;margin:0 0 12px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;border:1px solid var(--line)}
+label{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:0 0 6px}
+input,select{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:14px}
+input:focus,select:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:1px}
+button{width:100%;min-height:50px;font:inherit;font-size:17px;font-weight:600;border-radius:12px;border:0;background:var(--blue);color:#fff;margin-bottom:10px;cursor:pointer}
+button.sec{background:var(--card);color:var(--blue);border:1px solid var(--line)}
+button.perigo{background:var(--err)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.msg{border-left:4px solid var(--soft);background:var(--card);border-radius:8px;padding:12px;margin-bottom:14px}
+.msg.err{border-color:var(--err)}.msg.ok{border-color:var(--ok)}.msg.warn{border-color:var(--warn)}
+.small{font-size:14px;color:var(--soft)}
+.big{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;background:var(--ok);width:0}
+.alvo{text-align:center;padding:22px 12px;border:2px dashed var(--blue);border-radius:16px;margin-bottom:14px}
+.alvo b{display:block;font-size:34px;font-variant-numeric:tabular-nums}
+.alvo.ativo{animation:pulso 1.6s ease-in-out infinite}
+@keyframes pulso{50%{background:color-mix(in srgb,var(--blue) 10%,transparent)}}
+ul.lista{list-style:none;margin:0;padding:0}
+ul.lista li{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-bottom:14px}.chk input{width:22px;height:22px;margin:2px 0 0;flex:none}.chk label{color:var(--ink);font-weight:400;font-size:15px}
+[hidden]{display:none!important}
+dl{margin:0}dt{font-size:13px;font-weight:600;color:var(--soft)}dd{margin:0 0 10px;overflow-wrap:anywhere;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img src="icon-192.png" alt="">
+  <div><h1>Gravador NFC</h1><div class="small" id="modoTxt">Modo teste</div></div>
+</header>
+
+<div class="msg warn" id="semNfc" hidden></div>
+<button id="btnInstalar" hidden>Salvar como app</button>
+<div class="msg" id="dicaInstalar" hidden>Para salvar como app: no Chrome, toque no menu <b>⋮</b> e depois em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</div>
+
+<!-- INÍCIO -->
+<section id="vInicio">
+  <div class="card">
+    <label>Próximo número</label>
+    <div class="big" id="proximo">…</div>
+    <div class="small" id="statusSite"></div>
+  </div>
+  <div class="card">
+    <label for="pedido">Pedido / cliente</label>
+    <input id="pedido" maxlength="120" placeholder="Ex.: Pedido 1042 – Loja Central" autocomplete="off">
+    <label for="qtd">Quantidade de tags</label>
+    <input id="qtd" inputmode="numeric" maxlength="4" placeholder="Ex.: 50" autocomplete="off">
+    <button id="btnReservar" disabled>Reservar números e gravar</button>
+  </div>
+  <button class="sec" id="btnLer">Ler / conferir uma tag</button>
+  <button class="sec" id="btnCfg">Configurações</button>
+</section>
+
+<!-- GRAVAÇÃO -->
+<section id="vGrav" hidden>
+  <div class="card">
+    <label>Pedido</label>
+    <div id="gPedido" style="font-size:18px;font-weight:600"></div>
+    <div class="big" id="gCont">0/0</div>
+    <div class="bar"><i id="gBar"></i></div>
+  </div>
+  <div class="alvo" id="gAlvo"><span class="small">Encoste a tag</span><b id="gNum"></b><span class="small" id="gEtapa">Toque em Começar</span></div>
+  <div class="msg err" id="gErro" hidden></div>
+  <div class="msg ok" id="gOk" hidden>Pedido concluído.</div>
+  <button id="btnIniciar">Começar a gravar</button>
+  <button class="sec" id="btnPausar" hidden>Pausar</button>
+  <button id="btnSync" hidden>Sincronizar com o site</button>
+  <button class="perigo" id="btnEncerrar">Encerrar pedido</button>
+  <div class="card" id="confirmaEncerrar" hidden>
+    <p id="confirmaTxt" style="margin-top:0"></p>
+    <div class="row"><button class="sec" id="btnNaoEncerrar">Voltar</button><button class="perigo" id="btnSimEncerrar">Encerrar</button></div>
+  </div>
+  <ul class="lista" id="gLista"></ul>
+</section>
+
+<!-- LER -->
+<section id="vLer" hidden>
+  <h2>Conferir tag</h2>
+  <div class="alvo" id="lAlvo"><b style="font-size:22px">Encoste a tag</b><span class="small" id="lEtapa">Aguardando…</span></div>
+  <div class="msg err" id="lErro" hidden></div>
+  <div class="card" id="lInfo" hidden><dl id="lDl"></dl></div>
+  <button id="btnLerDeNovo" hidden>Ler outra</button>
+  <button class="sec" id="btnLerVoltar">Voltar</button>
+</section>
+
+<!-- CONFIG -->
+<section id="vCfg" hidden>
+  <h2>Configurações</h2>
+  <div class="card">
+    <label for="cModo">Numeração</label>
+    <select id="cModo">
+      <option value="teste">Modo teste (numeração neste celular)</option>
+      <option value="site">Pelo site (API)</option>
+    </select>
+    <div id="cTeste">
+      <label for="cPrefixo">Início da URL gravada</label>
+      <input id="cPrefixo" inputmode="url" autocapitalize="off" placeholder="https://seusite.com.br/t/">
+      <div class="row">
+        <div><label for="cProx">Próximo número</label><input id="cProx" inputmode="numeric"></div>
+        <div><label for="cDig">Dígitos</label><input id="cDig" inputmode="numeric"></div>
+      </div>
+    </div>
+    <div id="cSite" hidden>
+      <label for="cApi">Endereço da API</label>
+      <input id="cApi" inputmode="url" autocapitalize="off" placeholder="https://seusite.com.br/api/nfc">
+      <label for="cChave">Chave de acesso</label>
+      <input id="cChave" type="password" autocapitalize="off">
+    </div>
+    <div class="chk"><input type="checkbox" id="cTravar"><label for="cTravar"><b>Travar as tags permanentemente</b> depois de gravar. Ninguém consegue regravar, <b>nem vocês</b>, e não tem como desfazer.</label></div>
+  </div>
+  <div class="msg" id="cMsg" hidden></div>
+  <button id="btnSalvarCfg">Salvar</button>
+  <button class="sec" id="btnCfgVoltar">Voltar</button>
+</section>
+
+<p class="small" style="margin-top:24px">Versão para navegador: funciona no Chrome do Android. A senha do NTAG213 e o iPhone ficam para o app nativo.</p>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+const temNfc = 'NDEFReader' in window;
+const ehIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
+
+// ---------- dados salvos neste celular
+const ler = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let cfg = Object.assign({ modo: 'teste', prefixo: 'https://seusite.com.br/t/', proximo: 1, digitos: 6, api: '', chave: '', travar: false }, ler('nfc.cfg', {}));
+let lote = ler('nfc.lote', null);
+const salvarCfg = () => gravar('nfc.cfg', cfg);
+const salvarLote = () => gravar('nfc.lote', lote);
+const fmt = n => String(n).padStart(cfg.digitos, '0');
+
+// ---------- telas
+const telas = ['vInicio', 'vGrav', 'vLer', 'vCfg'];
+function mostrar(t) {
+  telas.forEach(x => $(x).hidden = x !== t);
+  $('modoTxt').textContent = cfg.modo === 'teste' ? 'Modo teste' : 'Conectado ao site';
+  if (t === 'vInicio') atualizarProximo();
+  if (t === 'vGrav') desenharLote();
+  scrollTo(0, 0);
+}
+
+// ---------- site (API) ou modo teste
+async function api(acao, corpo) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
+  let res;
+  try {
+    res = await fetch(`${cfg.api.replace(/\/+$/, '')}/${acao}.php`, {
+      method: corpo ? 'POST' : 'GET', signal: ctl.signal,
+      headers: { 'Content-Type': 'application/json', 'X-Api-Key': cfg.chave },
+      body: corpo ? JSON.stringify(corpo) : undefined,
+    });
+  } catch { throw new Error('Sem conexão com o site.'); } finally { clearTimeout(tm); }
+  let j; try { j = await res.json(); } catch { throw new Error(`Resposta inválida do site (HTTP ${res.status}).`); }
+  if (!res.ok) { const e = new Error(j?.erro || `Erro do site (HTTP ${res.status})`); e.status = res.status; throw e; }
+  return j;
+}
+
+async function atualizarProximo() {
+  $('statusSite').textContent = '';
+  if (cfg.modo === 'teste') {
+    $('proximo').textContent = fmt(cfg.proximo);
+    $('statusSite').textContent = 'Modo teste: a numeração fica neste celular.';
+    return;
+  }
+  $('proximo').textContent = '…';
+  try { $('proximo').textContent = (await api('status')).proximo_numero; }
+  catch (e) { $('proximo').textContent = '—'; $('statusSite').textContent = e.message; }
+}
+
+async function reservar(pedido, qtd) {
+  if (cfg.modo === 'teste') {
+    const tags = [];
+    for (let i = 0; i < qtd; i++) { const n = fmt(cfg.proximo + i); tags.push({ numero: n, url: cfg.prefixo + n }); }
+    cfg.proximo += qtd; salvarCfg();
+    return { lote_id: Date.now(), prefixo: cfg.prefixo, tags };
+  }
+  return api('reservar', { pedido, quantidade: qtd });
+}
+
+// ---------- início
+function validar() {
+  const q = parseInt($('qtd').value, 10);
+  $('btnReservar').disabled = !$('pedido').value.trim() || !(q > 0 && q <= 2000);
+}
+$('pedido').oninput = validar;
+$('qtd').oninput = () => { $('qtd').value = $('qtd').value.replace(/\D/g, ''); validar(); };
+$('btnReservar').onclick = async () => {
+  const b = $('btnReservar'); b.disabled = true; b.textContent = 'Reservando…';
+  try {
+    const pedido = $('pedido').value.trim(), qtd = parseInt($('qtd').value, 10);
+    const r = await reservar(pedido, qtd);
+    lote = { id: r.lote_id, pedido, prefixo: r.prefixo, modo: cfg.modo,
+      tags: r.tags.map(t => ({ numero: t.numero, url: t.url, status: 'pendente' })) };
+    salvarLote();
+    $('pedido').value = ''; $('qtd').value = '';
+    mostrar('vGrav');
+  } catch (e) { $('statusSite').textContent = 'Não foi possível reservar: ' + e.message; }
+  b.textContent = 'Reservar números e gravar'; validar();
+};
+$('btnLer').onclick = () => { mostrar('vLer'); iniciarLeitura(); };
+$('btnCfg').onclick = () => { abrirCfg(); mostrar('vCfg'); };
+
+// ---------- gravação
+let leitor = null, ctl = null, ocupado = false, ultimoUid = null;
+const proxima = () => lote?.tags.find(t => t.status === 'pendente');
+
+function desenharLote() {
+  if (!lote) return;
+  const total = lote.tags.length, feitas = lote.tags.filter(t => t.status !== 'pendente').length;
+  const semConf = lote.tags.filter(t => t.status === 'gravada').length;
+  const p = proxima(), rodando = !!ctl;
+  $('gPedido').textContent = lote.pedido;
+  $('gCont').textContent = `${feitas}/${total}`;
+  $('gBar').style.width = (feitas / total * 100) + '%';
+  $('gAlvo').hidden = !p;
+  $('gNum').textContent = p ? 'nº ' + p.numero : '';
+  $('gAlvo').classList.toggle('ativo', rodando);
+  $('gOk').hidden = !!p || semConf > 0;
+  $('btnIniciar').hidden = !p || rodando;
+  $('btnIniciar').textContent = feitas ? 'Continuar gravando' : 'Começar a gravar';
+  $('btnPausar').hidden = !rodando;
+  $('btnSync').hidden = rodando || semConf === 0;
+  $('btnSync').textContent = `Sincronizar ${semConf} com o site`;
+  $('btnEncerrar').hidden = rodando;
+  $('btnEncerrar').textContent = p ? 'Encerrar pedido' : 'Finalizar';
+  $('btnEncerrar').className = p ? 'perigo' : '';
+  if (!rodando && p) $('gEtapa').textContent = 'Toque em ' + $('btnIniciar').textContent;
+  $('gLista').innerHTML = '';
+  lote.tags.filter(t => t.status !== 'pendente').reverse().forEach(t => {
+    const li = document.createElement('li');
+    const a = document.createElement('span'); a.textContent = 'nº ' + t.numero;
+    const b = document.createElement('span');
+    b.textContent = t.status === 'confirmada' ? 'gravada ✓' : 'gravada · falta confirmar';
+    b.style.color = t.status === 'confirmada' ? 'var(--ok)' : 'var(--warn)';
+    li.append(a, b); $('gLista').append(li);
+  });
+}
+
+function erroGrav(txt) { $('gErro').textContent = txt; $('gErro').hidden = !txt; }
+
+function urlDaTag(msg) {
+  for (const r of msg?.records || []) {
+    if (r.recordType === 'url' || r.recordType === 'absolute-url') return new TextDecoder().decode(r.data);
+  }
+  return null;
+}
+const uidDe = ev => (ev.serialNumber || '').replace(/:/g, '').toUpperCase();
+
+async function confirmar(t) {
+  if (lote.modo === 'teste') { t.status = 'confirmada'; return true; }
+  try { await api('confirmar', { lote_id: lote.id, numero: t.numero, uid: t.uid }); t.status = 'confirmada'; return true; }
+  catch (e) { if (e.status === 409 || e.status === 404) erroGrav(`nº ${t.numero}: ${e.message}`); return false; }
+  finally { salvarLote(); }
+}
+
+async function aoLerTag(ev) {
+  if (ocupado) return;
+  const item = proxima(); if (!item) return;
+  const uid = uidDe(ev);
+  if (uid && uid === ultimoUid) return; // a tag que acabou de ser gravada ainda está encostada
+  ocupado = true;
+  try {
+    const ja = lote.tags.find(t => t.uid && t.uid === uid);
+    if (ja) throw new Error(`Esta tag já foi gravada com o nº ${ja.numero}. Pegue outra tag.`);
+    const atual = urlDaTag(ev.message);
+    if (atual && atual !== item.url && atual.startsWith(lote.prefixo)) {
+      throw new Error(`Esta tag já tem o número ${atual.slice(lote.prefixo.length)}. Pegue outra tag.`);
+    }
+    $('gEtapa').textContent = 'Gravando… não afaste';
+    await leitor.write({ records: [{ recordType: 'url', data: item.url }] });
+    if (cfg.travar) { $('gEtapa').textContent = 'Travando…'; await leitor.makeReadOnly(); }
+    item.status = 'gravada'; item.uid = uid; ultimoUid = uid; salvarLote();
+    erroGrav('');
+    navigator.vibrate?.(80);
+    await confirmar(item);
+    const p = proxima();
+    if (!p) pararNfc();
+    desenharLote();
+    $('gEtapa').textContent = p ? 'Tire a tag e encoste a próxima' : 'Tudo gravado';
+  } catch (e) {
+    navigator.vibrate?.([0, 120, 80, 120]);
+    erroGrav(`nº ${item.numero}: ${e.name === 'NotAllowedError' ? 'permissão de NFC negada.' : e.message || 'falha ao gravar. Encoste de novo, sem afastar.'}`);
+    $('gEtapa').textContent = 'Encoste de novo';
+  } finally { ocupado = false; }
+}
+
+async function iniciarNfc(onTag, onErro) {
+  pararNfc();
+  ctl = new AbortController();
+  leitor = new NDEFReader();
+  leitor.onreading = onTag;
+  leitor.onreadingerror = onErro;
+  await leitor.scan({ signal: ctl.signal });
+}
+function pararNfc() { try { ctl?.abort(); } catch {} ctl = null; leitor = null; }
+
+$('btnIniciar').onclick = async () => {
+  if (!temNfc) { erroGrav('Este navegador não tem NFC. Use o Chrome no Android.'); return; }
+  erroGrav(''); ultimoUid = null;
+  try {
+    await iniciarNfc(aoLerTag, () => erroGrav('Não consegui ler a tag. Encoste de novo.'));
+    $('gEtapa').textContent = 'Encoste a tag atrás do celular';
+  } catch (e) {
+    pararNfc();
+    erroGrav(e.name === 'NotAllowedError' ? 'Permita o NFC para este site (ícone ao lado do endereço).' :
+      e.name === 'NotReadableError' ? 'O NFC está desligado. Ligue nas configurações do Android.' : 'Não foi possível ligar o NFC: ' + e.message);
+  }
+  desenharLote();
+};
+$('btnPausar').onclick = () => { pararNfc(); desenharLote(); };
+$('btnSync').onclick = async () => {
+  $('btnSync').disabled = true;
+  for (const t of lote.tags.filter(x => x.status === 'gravada')) await confirmar(t);
+  $('btnSync').disabled = false; desenharLote();
+};
+
+async function sair() {
+  const restam = lote.tags.some(t => t.status === 'pendente');
+  try { if (restam && lote.modo === 'site') await api('cancelar', { lote_id: lote.id }); }
+  catch (e) { erroGrav('Não foi possível encerrar: ' + e.message); return; }
+  lote = null; salvarLote(); $('confirmaEncerrar').hidden = true; mostrar('vInicio');
+}
+$('btnEncerrar').onclick = () => {
+  const restam = lote.tags.filter(t => t.status === 'pendente').length;
+  const semConf = lote.tags.filter(t => t.status === 'gravada').map(t => t.numero);
+  if (!restam && !semConf.length) { sair(); return; }
+  let txt = '';
+  if (restam) txt += `Faltam ${restam} tag(s).` + (lote.modo === 'site' ? ' Os números não gravados serão cancelados no site.' : '');
+  if (semConf.length) txt += ` As tags nº ${semConf.join(', ')} ainda não foram confirmadas no site: anote esses números.`;
+  $('confirmaTxt').textContent = txt.trim() + ' Encerrar mesmo assim?';
+  $('confirmaEncerrar').hidden = false;
+};
+$('btnNaoEncerrar').onclick = () => $('confirmaEncerrar').hidden = true;
+$('btnSimEncerrar').onclick = sair;
+
+// ---------- conferir tag
+async function iniciarLeitura() {
+  $('lInfo').hidden = true; $('lErro').hidden = true; $('btnLerDeNovo').hidden = true;
+  $('lEtapa').textContent = 'Aguardando…'; $('lAlvo').classList.add('ativo');
+  if (!temNfc) { $('lErro').textContent = 'Este navegador não tem NFC. Use o Chrome no Android.'; $('lErro').hidden = false; return; }
+  try {
+    await iniciarNfc(ev => {
+      const url = urlDaTag(ev.message);
+      const linhas = [['UID', uidDe(ev) || '(não informado)'], ['URL gravada', url || '(vazia ou outro tipo de conteúdo)'],
+        ['Registros', String(ev.message?.records?.length ?? 0)]];
+      $('lDl').innerHTML = '';
+      linhas.forEach(([k, v]) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; $('lDl').append(dt, dd); });
+      $('lInfo').hidden = false; $('btnLerDeNovo').hidden = false;
+      $('lEtapa').textContent = 'Lida ✓'; $('lAlvo').classList.remove('ativo');
+      navigator.vibrate?.(60); pararNfc();
+    }, () => { $('lErro').textContent = 'Não consegui ler. Encoste de novo.'; $('lErro').hidden = false; });
+  } catch (e) { $('lErro').textContent = 'Não foi possível ligar o NFC: ' + e.message; $('lErro').hidden = false; }
+}
+$('btnLerDeNovo').onclick = iniciarLeitura;
+$('btnLerVoltar').onclick = () => { pararNfc(); mostrar('vInicio'); };
+
+// ---------- configurações
+function abrirCfg() {
+  $('cModo').value = cfg.modo; $('cPrefixo').value = cfg.prefixo; $('cProx').value = cfg.proximo;
+  $('cDig').value = cfg.digitos; $('cApi').value = cfg.api; $('cChave').value = cfg.chave; $('cTravar').checked = cfg.travar;
+  $('cMsg').hidden = true; trocarModo();
+}
+function trocarModo() { $('cTeste').hidden = $('cModo').value !== 'teste'; $('cSite').hidden = $('cModo').value !== 'site'; }
+$('cModo').onchange = trocarModo;
+$('btnSalvarCfg').onclick = async () => {
+  const msg = (t, tipo) => { $('cMsg').textContent = t; $('cMsg').className = 'msg ' + tipo; $('cMsg').hidden = false; };
+  const novo = { ...cfg, modo: $('cModo').value, prefixo: $('cPrefixo').value.trim(),
+    proximo: parseInt($('cProx').value, 10) || 1, digitos: Math.min(12, Math.max(1, parseInt($('cDig').value, 10) || 6)),
+    api: $('cApi').value.trim().replace(/\/+$/, ''), chave: $('cChave').value.trim(), travar: $('cTravar').checked };
+  if (novo.modo === 'teste' && !/^https?:\/\/.+/.test(novo.prefixo)) return msg('Informe o início da URL, ex.: https://seusite.com.br/t/', 'err');
+  if (novo.modo === 'site') {
+    if (!/^https:\/\//.test(novo.api) || !novo.chave) return msg('Informe o endereço https da API e a chave.', 'err');
+    const antigo = cfg; cfg = novo;
+    try { const r = await api('status'); msg('Conectado. Próximo número: ' + r.proximo_numero, 'ok'); }
+    catch (e) { cfg = antigo; return msg(e.message + ' Confira o endereço, a chave e se a API permite acesso deste site (CORS).', 'err'); }
+  }
+  cfg = novo; salvarCfg();
+  if (novo.modo === 'teste') msg('Salvo.', 'ok');
+};
+$('btnCfgVoltar').onclick = () => mostrar('vInicio');
+
+// ---------- salvar como app
+let pedidoInstalar = null;
+const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; $('btnInstalar').hidden = false; $('dicaInstalar').hidden = true; });
+addEventListener('appinstalled', () => { $('btnInstalar').hidden = true; $('dicaInstalar').hidden = true; });
+$('btnInstalar').onclick = async () => {
+  if (!pedidoInstalar) return;
+  pedidoInstalar.prompt(); await pedidoInstalar.userChoice; pedidoInstalar = null; $('btnInstalar').hidden = true;
+};
+if (!instalado && !ehIos) setTimeout(() => { if (!pedidoInstalar) $('dicaInstalar').hidden = false; }, 2500);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------- aviso de compatibilidade
+if (!temNfc) {
+  $('semNfc').textContent = ehIos
+    ? 'O iPhone não permite NFC em páginas da web. Esta versão funciona só no Chrome do Android. No iPhone, só com o app nativo.'
+    : 'Este navegador não tem NFC. Abra esta página no Chrome de um celular Android.';
+  $('semNfc').hidden = false;
+}
+
+mostrar(lote ? 'vGrav' : 'vInicio');
+}
+</script>
+</body>
+</html>
