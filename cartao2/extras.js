@@ -22,16 +22,16 @@
   .ac .chip{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:14px!important;padding:10px 6px!important;min-height:64px;line-height:1.2;text-align:center;white-space:normal;font-size:12.5px;box-sizing:border-box;width:100%}
   .ac .chip svg{width:18px;height:18px;flex:none}
   .ac .chip .lb{display:block}
-  .xc{width:100%;box-sizing:border-box;align-self:stretch;margin:4px 0 14px;font-family:"DM Sans",system-ui,sans-serif;animation:xbIn .5s ease both}
+  .xc{width:100%;box-sizing:border-box;align-self:stretch;margin:14px 0 4px;font-family:"DM Sans",system-ui,sans-serif;animation:xbIn .5s ease both}
   .xc .trk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px;gap:0}
   .xc .trk::-webkit-scrollbar{display:none}
   .xb{flex:0 0 100%;min-width:0;scroll-snap-align:center;box-sizing:border-box;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,rgba(77,208,225,.30),rgba(77,208,225,.10));border:1px solid rgba(77,208,225,.45);color:#e0f7fa;text-decoration:none;display:block;text-align:left}
-  .xb img{display:block;width:100%;aspect-ratio:808/632;object-fit:cover;background:#0f2a31}
-  .xb .in{padding:12px 14px 14px}
+  .xb img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;background:#0f2a31}
+  .xb .in{padding:10px 12px 12px}
   .xb .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:999px;background:#4dd0e1;color:#0f2a31;margin-bottom:6px}
-  .xb h3{margin:0 0 3px;font-size:17px;line-height:1.25}
-  .xb p{margin:0;font-size:13.5px;opacity:.88;line-height:1.4}
-  .xb .go{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:11px;border-radius:12px;background:#4dd0e1;color:#0f2a31;font-weight:700;font-size:15px}
+  .xb h3{margin:0 0 2px;font-size:15.5px;line-height:1.25}
+  .xb p{margin:0;font-size:12.5px;opacity:.85;line-height:1.35}
+  .xb .go{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;padding:9px;border-radius:11px;background:#4dd0e1;color:#0f2a31;font-weight:700;font-size:14px}
   .xc .dots{display:flex;justify-content:center;gap:7px;margin-top:9px}
   .xc .dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(224,247,250,.35);transition:width .25s}
   .xc .dots button.on{width:22px;background:#4dd0e1}
@@ -67,8 +67,8 @@
         + `<div class="in">${b.selo ? `<span class="tag">${esc(b.selo)}</span>` : ''}${b.titulo ? `<h3>${esc(b.titulo)}</h3>` : ''}${b.texto ? `<p>${esc(b.texto)}</p>` : ''}`
         + (href ? `<span class="go">${/wa\.me/.test(href) ? WA : ''}${esc(b.botao || 'Quero saber mais')}</span>` : '') + `</div></${tag}>`;
     }).join('') + '</div>' + (lista.length > 1 ? '<div class="dots">' + lista.map((_, i) => `<button type="button" aria-label="Ver ${i + 1}"${i ? '' : ' class="on"'}></button>`).join('') + '</div>' : '');
-    const ac = $('.ac'), card = $('.card');
-    if (ac && ac.parentNode) ac.parentNode.insertBefore(box, ac.nextSibling); else if (card) card.prepend(box);
+    const ls = $('.ls'), ac = $('.ac'), card = $('.card'), ref = ls || ac;
+    if (ref && ref.parentNode) ref.parentNode.insertBefore(box, ref.nextSibling); else if (card) card.appendChild(box);
     if (lista.length < 2) return;
     const trk = box.querySelector('.trk'), dots = [...box.querySelectorAll('.dots button')];
     let at = 0, parado = false;
@@ -84,7 +84,7 @@
   /* textos dos botões em duas linhas */
   const rotulos = ac => { if (!ac) return; [...ac.querySelectorAll('.chip')].forEach(ch => {
     const t = ch.textContent.trim().replace(/\s+/g, ' ');
-    const lb = { 'Salvar contato': 'Salvar<br>contato', 'Salvar no celular': 'Salvar no<br>celular', 'Compartilhar': 'Compartilhar' }[t];
+    const lb = { 'Salvar contato': 'Salvar<br>contato', 'Salvar como app': 'Salvar<br>como app', 'Compartilhar': 'Compartilhar' }[t];
     if (!lb || ch.querySelector('.lb')) return;
     const icons = [...ch.querySelectorAll('svg, img')].filter(x => !x.parentElement.closest('svg'));
     ch.textContent = ''; icons.forEach(x => ch.appendChild(x));
@@ -100,7 +100,7 @@
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; });
   const ac = $('.ac'); if (!ac) return;
   const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'chip'; bt.id = 'salvarHome';
-  bt.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Salvar no celular';
+  bt.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Salvar como app';
   ac.appendChild(bt);
   rotulos(ac);
 
