@@ -18,7 +18,7 @@
 
   /* --- estilos --- */
   const css = `
-  .xb{margin:4px 0 14px;padding:16px 16px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(77,208,225,.30),rgba(77,208,225,.10));border:1px solid rgba(77,208,225,.45);color:#e0f7fa;font-family:"DM Sans",system-ui,sans-serif;position:relative;overflow:hidden;animation:xbIn .5s ease both}
+  .xb{width:100%;box-sizing:border-box;align-self:stretch;text-align:center;margin:4px 0 14px;padding:16px 16px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(77,208,225,.30),rgba(77,208,225,.10));border:1px solid rgba(77,208,225,.45);color:#e0f7fa;font-family:"DM Sans",system-ui,sans-serif;position:relative;overflow:hidden;animation:xbIn .5s ease both}
   .xb .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:999px;background:#4dd0e1;color:#0f2a31;margin-bottom:8px}
   .xb h3{margin:0 0 4px;font-size:18px;line-height:1.25}
   .xb p{margin:0;font-size:14px;opacity:.9;line-height:1.45}
