@@ -18,7 +18,10 @@
 
   /* --- estilos --- */
   const css = `
-  .ac{flex-wrap:wrap;justify-content:center}
+  .ac{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;box-sizing:border-box;align-self:stretch}
+  .ac .chip{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:14px!important;padding:10px 6px!important;min-height:64px;line-height:1.2;text-align:center;white-space:normal;font-size:12.5px;box-sizing:border-box;width:100%}
+  .ac .chip svg{width:18px;height:18px;flex:none}
+  .ac .chip .lb{display:block}
   .xc{width:100%;box-sizing:border-box;align-self:stretch;margin:4px 0 14px;font-family:"DM Sans",system-ui,sans-serif;animation:xbIn .5s ease both}
   .xc .trk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px;gap:0}
   .xc .trk::-webkit-scrollbar{display:none}
@@ -78,9 +81,20 @@
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!parado && !document.hidden) ir(at + 1); }, seg);
   }).catch(() => {});
 
+  /* textos dos botões em duas linhas */
+  const rotulos = ac => { if (!ac) return; [...ac.querySelectorAll('.chip')].forEach(ch => {
+    const t = ch.textContent.trim().replace(/\s+/g, ' ');
+    const lb = { 'Salvar contato': 'Salvar<br>contato', 'Salvar no celular': 'Salvar no<br>celular', 'Compartilhar': 'Compartilhar' }[t];
+    if (!lb || ch.querySelector('.lb')) return;
+    const icons = [...ch.querySelectorAll('svg, img')].filter(x => !x.parentElement.closest('svg'));
+    ch.textContent = ''; icons.forEach(x => ch.appendChild(x));
+    const s = document.createElement('span'); s.className = 'lb'; s.innerHTML = lb; ch.appendChild(s);
+  });
+    ac.style.gridTemplateColumns = 'repeat(' + ac.querySelectorAll('.chip').length + ',minmax(0,1fr))';
+  };
   /* --- salvar na tela inicial --- */
   const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  if (instalado) return;
+  if (instalado) { rotulos($('.ac')); return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let pedido = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; });
@@ -88,6 +102,8 @@
   const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'chip'; bt.id = 'salvarHome';
   bt.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Salvar no celular';
   ac.appendChild(bt);
+  rotulos(ac);
+
   const ajuda = () => {
     const m = document.createElement('div'); m.className = 'xi';
     m.innerHTML = ios
