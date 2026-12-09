@@ -1,0 +1,9 @@
+{
+  "ativo": true,
+  "titulo": "Dezembro com 15% off",
+  "texto": "Identidade visual completa para o seu negócio. Até 31/12.",
+  "botao": { "texto": "Quero aproveitar", "link": "https://wa.me/5562981009443?text=Ol%C3%A1!%20Vi%20a%20promo%C3%A7%C3%A3o%20de%20dezembro" },
+  "imagem": "",
+  "inicio": "2026-12-01",
+  "fim": "2026-12-31"
+}
