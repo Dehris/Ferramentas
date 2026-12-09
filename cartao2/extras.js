@@ -18,13 +18,20 @@
 
   /* --- estilos --- */
   const css = `
-  .xb{width:100%;box-sizing:border-box;align-self:stretch;text-align:center;margin:4px 0 14px;padding:16px 16px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(77,208,225,.30),rgba(77,208,225,.10));border:1px solid rgba(77,208,225,.45);color:#e0f7fa;font-family:"DM Sans",system-ui,sans-serif;position:relative;overflow:hidden;animation:xbIn .5s ease both}
-  .xb .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:999px;background:#4dd0e1;color:#0f2a31;margin-bottom:8px}
-  .xb h3{margin:0 0 4px;font-size:18px;line-height:1.25}
-  .xb p{margin:0;font-size:14px;opacity:.9;line-height:1.45}
-  .xb img{display:block;width:100%;border-radius:12px;margin:0 0 12px}
-  .xb a.go{display:block;margin-top:12px;text-align:center;padding:12px;border-radius:12px;background:#4dd0e1;color:#0f2a31;font-weight:700;text-decoration:none;font-size:15px}
-  .xb .ate{display:block;margin-top:8px;font-size:12px;opacity:.7}
+  .ac{flex-wrap:wrap;justify-content:center}
+  .xc{width:100%;box-sizing:border-box;align-self:stretch;margin:4px 0 14px;font-family:"DM Sans",system-ui,sans-serif;animation:xbIn .5s ease both}
+  .xc .trk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px;gap:0}
+  .xc .trk::-webkit-scrollbar{display:none}
+  .xb{flex:0 0 100%;min-width:0;scroll-snap-align:center;box-sizing:border-box;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,rgba(77,208,225,.30),rgba(77,208,225,.10));border:1px solid rgba(77,208,225,.45);color:#e0f7fa;text-decoration:none;display:block;text-align:left}
+  .xb img{display:block;width:100%;aspect-ratio:808/632;object-fit:cover;background:#0f2a31}
+  .xb .in{padding:12px 14px 14px}
+  .xb .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:999px;background:#4dd0e1;color:#0f2a31;margin-bottom:6px}
+  .xb h3{margin:0 0 3px;font-size:17px;line-height:1.25}
+  .xb p{margin:0;font-size:13.5px;opacity:.88;line-height:1.4}
+  .xb .go{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:11px;border-radius:12px;background:#4dd0e1;color:#0f2a31;font-weight:700;font-size:15px}
+  .xc .dots{display:flex;justify-content:center;gap:7px;margin-top:9px}
+  .xc .dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(224,247,250,.35);transition:width .25s}
+  .xc .dots button.on{width:22px;background:#4dd0e1}
   @keyframes xbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   .xi{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:99}
   .xi>div{background:#16303a;color:#e0f7fa;border-radius:22px 22px 0 0;padding:22px 22px 30px;max-width:520px;width:100%;font-family:"DM Sans",system-ui,sans-serif;border:1px solid rgba(77,208,225,.35)}
@@ -37,18 +44,38 @@
   /* --- banner --- */
   const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const dm = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
-  fetch('banner.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(b => {
-    if (!b || !b.ativo) return;
+  const WA = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.1-4.7-4-4.9-4.2-.1-.2-1.2-1.6-1.2-3s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.1.3.7 1.1 1.4 1.8 1 .9 1.8 1.2 2 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 .9c.3.2.5.2.5.4.1.1.1.7-.1 1.4Z"/></svg>';
+  fetch('banner.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(cfg => {
+    if (!cfg || cfg.ativo === false) return;
     const h = hoje();
-    if ((b.inicio && h < b.inicio) || (b.fim && h > b.fim)) return;
-    const link = b.botao && /^(https?:|mailto:|tel:)/i.test(b.botao.link || '') ? b.botao.link : '';
-    const el = document.createElement('div'); el.className = 'xb'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Promoção');
-    el.innerHTML = (b.imagem ? `<img src="${esc(b.imagem)}" alt="">` : '') + `<span class="tag">NOVIDADE</span>`
-      + (b.titulo ? `<h3>${esc(b.titulo)}</h3>` : '') + (b.texto ? `<p>${esc(b.texto)}</p>` : '')
-      + (link ? `<a class="go" href="${esc(link)}" target="_blank" rel="noopener">${esc(b.botao.texto || 'Saiba mais')}</a>` : '')
-      + (b.fim ? `<span class="ate">Válido até ${dm(b.fim)}</span>` : '');
+    const lista = (Array.isArray(cfg.banners) ? cfg.banners : [cfg]).filter(b => b && b.ativo !== false && !(b.inicio && h < b.inicio) && !(b.fim && h > b.fim));
+    if (!lista.length) return;
+    const zap = String(cfg.whatsapp || '').replace(/\D/g, '');
+    const linkDe = b => {
+      if (b.link && /^https?:/i.test(b.link)) return b.link;
+      if (zap) return 'https://wa.me/' + zap + '?text=' + encodeURIComponent(b.mensagem || ('Olá! Vi no seu cartão: ' + (b.titulo || '') + '. Quero saber mais.'));
+      return '';
+    };
+    const box = document.createElement('div'); box.className = 'xc'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Novidades');
+    box.innerHTML = '<div class="trk">' + lista.map((b, i) => {
+      const href = linkDe(b), tag = href ? 'a' : 'div';
+      return `<${tag} class="xb"${href ? ` href="${esc(href)}" target="_blank" rel="noopener"` : ''} aria-label="${esc(b.titulo || 'Novidade')} (${i + 1} de ${lista.length})">`
+        + (b.imagem ? `<img src="${esc(b.imagem)}" alt="" loading="${i ? 'lazy' : 'eager'}">` : '')
+        + `<div class="in">${b.selo ? `<span class="tag">${esc(b.selo)}</span>` : ''}${b.titulo ? `<h3>${esc(b.titulo)}</h3>` : ''}${b.texto ? `<p>${esc(b.texto)}</p>` : ''}`
+        + (href ? `<span class="go">${/wa\.me/.test(href) ? WA : ''}${esc(b.botao || 'Quero saber mais')}</span>` : '') + `</div></${tag}>`;
+    }).join('') + '</div>' + (lista.length > 1 ? '<div class="dots">' + lista.map((_, i) => `<button type="button" aria-label="Ver ${i + 1}"${i ? '' : ' class="on"'}></button>`).join('') + '</div>' : '');
     const ac = $('.ac'), card = $('.card');
-    if (ac && ac.parentNode) ac.parentNode.insertBefore(el, ac.nextSibling); else if (card) card.prepend(el);
+    if (ac && ac.parentNode) ac.parentNode.insertBefore(box, ac.nextSibling); else if (card) card.prepend(box);
+    if (lista.length < 2) return;
+    const trk = box.querySelector('.trk'), dots = [...box.querySelectorAll('.dots button')];
+    let at = 0, parado = false;
+    const ir = i => { at = (i + lista.length) % lista.length; trk.scrollTo({ left: trk.clientWidth * at, behavior: 'smooth' }); };
+    trk.addEventListener('scroll', () => { const i = Math.round(trk.scrollLeft / trk.clientWidth); if (i !== at) at = i; dots.forEach((d, k) => d.classList.toggle('on', k === at)); }, { passive: true });
+    dots.forEach((d, k) => d.addEventListener('click', () => ir(k)));
+    ['touchstart', 'mouseenter'].forEach(ev => trk.addEventListener(ev, () => { parado = true; }, { passive: true }));
+    ['touchend', 'mouseleave'].forEach(ev => trk.addEventListener(ev, () => { setTimeout(() => parado = false, 4000); }, { passive: true }));
+    const seg = Math.max(3, +cfg.intervalo || 5) * 1000;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!parado && !document.hidden) ir(at + 1); }, seg);
   }).catch(() => {});
 
   /* --- salvar na tela inicial --- */
@@ -59,7 +86,7 @@
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; });
   const ac = $('.ac'); if (!ac) return;
   const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'chip'; bt.id = 'salvarHome';
-  bt.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Salvar na tela inicial';
+  bt.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Salvar no celular';
   ac.appendChild(bt);
   const ajuda = () => {
     const m = document.createElement('div'); m.className = 'xi';

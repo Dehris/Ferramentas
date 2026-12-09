@@ -1,9 +1,31 @@
 {
   "ativo": true,
-  "titulo": "Dezembro com 15% off",
-  "texto": "Identidade visual completa para o seu negócio. Até 31/12.",
-  "botao": { "texto": "Quero aproveitar", "link": "https://wa.me/5562981009443?text=Ol%C3%A1!%20Vi%20a%20promo%C3%A7%C3%A3o%20de%20dezembro" },
-  "imagem": "",
-  "inicio": "2026-12-01",
-  "fim": "2026-12-31"
+  "whatsapp": "5562981009443",
+  "intervalo": 5,
+  "banners": [
+    {
+      "selo": "CAMPANHAS",
+      "titulo": "Campanha para a sua marca",
+      "texto": "Do conceito à peça final. Veja o projeto que fizemos para Heineken.",
+      "imagem": "https://mir-s3-cdn-cf.behance.net/projects/max_808_webp/57b10f150598609.Y3JvcCw4MDgsNjMyLDAsMA.png",
+      "botao": "Quero uma campanha",
+      "mensagem": "Olá! Vi no seu cartão o projeto Heineken e quero um orçamento de campanha para a minha marca."
+    },
+    {
+      "selo": "KEY VISUAL",
+      "titulo": "Peças que fazem o produto vender",
+      "texto": "Key visual e materiais de ponto de venda, como o de Schweppes Gin Tônica.",
+      "imagem": "https://mir-s3-cdn-cf.behance.net/projects/max_808_webp/430f12150755555.Y3JvcCw4MDgsNjMyLDAsMA.png",
+      "botao": "Quero para o meu produto",
+      "mensagem": "Olá! Vi no seu cartão o projeto Schweppes Gin Tônica e quero peças para o meu produto."
+    },
+    {
+      "selo": "SOCIAL MEDIA",
+      "titulo": "Instagram com cara de marca grande",
+      "texto": "Posts e artes para redes sociais, com identidade e constância.",
+      "imagem": "https://mir-s3-cdn-cf.behance.net/projects/max_808_webp/50309893350499.Y3JvcCwxMzgwLDEwODAsMCww.png",
+      "botao": "Quero para o meu Instagram",
+      "mensagem": "Olá! Vi no seu cartão o trabalho de social media e quero artes para o meu Instagram."
+    }
+  ]
 }
