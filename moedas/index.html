@@ -3365,7 +3365,7 @@ render();
         <option value="gpt-6-luna">gpt-6-luna — mais barato e rápido</option>
       </select>
     </label>
-    <div class="cx-help">A chave fica guardada só neste aparelho e vai direto do seu celular para a OpenAI.</div>
+    <div class="cx-help">v3 · A chave fica guardada só neste aparelho e vai direto do seu celular para a OpenAI.</div>
     <details style="margin-bottom:12px"><summary class="cx-help" style="cursor:pointer;margin:0 0 8px">Avançado: conexão da planilha</summary>
       <label class="cx-field"><span>URL do Apps Script</span><input id="cxUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
       <label class="cx-field"><span>Senha (TOKEN)</span><input id="cxToken" autocomplete="off"></label>
@@ -3387,8 +3387,8 @@ render();
   // Planilha embutida (uso pessoal): o app já sai conectado, só falta a chave da OpenAI.
   const SHEET_DEFAULT={url:"https://script.google.com/macros/s/AKfycbzWLadC1BrffDeA20WuG5sM1kADVumohmCpToZOY7a1i6zkLuIC1Mup4xn3AvjIR0gv/exec",token:"moedas-10a77c605709"};
   let cfg=JSON.parse(localStorage.getItem(CFG_KEY)||"{}");
-  if(cfg.url && !/\/exec\/?$/.test(cfg.url)) cfg.url="";   // URL antiga/errada salva antes
-  if(!cfg.url && SHEET_DEFAULT.url.startsWith("https://")){ cfg.url=SHEET_DEFAULT.url; cfg.token=SHEET_DEFAULT.token; }
+  // Sempre usa a planilha embutida (ignora qualquer URL/senha salva por versões anteriores).
+  cfg.url=SHEET_DEFAULT.url; cfg.token=SHEET_DEFAULT.token;
   let queue=JSON.parse(localStorage.getItem(QUEUE_KEY)||"[]");
   const pendingDetail={};          // id -> detalhes vindos da IA para a próxima gravação
   let syncState="idle", syncBusy=false, lastError="";
@@ -3466,7 +3466,9 @@ render();
     let url=cfg.url, opt={method};
     if(method==="GET") url+=(url.includes("?")?"&":"?")+"token="+encodeURIComponent(cfg.token)+"&_="+Date.now();
     else { opt.headers={"Content-Type":"text/plain;charset=utf-8"}; opt.body=JSON.stringify(Object.assign({token:cfg.token},body)); }
-    const res=await fetch(url,opt);
+    let res;
+    try{ res=await fetch(url,opt); }catch(e){ throw new Error("sem conexão com a planilha ("+(e.message||e)+")"); }
+    if(!res.ok) throw new Error("planilha respondeu HTTP "+res.status);
     const data=await res.json().catch(()=>{ throw new Error("Resposta inválida da planilha (confira a URL /exec)"); });
     if(!data.ok) throw new Error(data.error||"erro na planilha");
     return data;
@@ -3511,7 +3513,7 @@ render();
     const p=$("cxPill"); if(!p) return;
     let cls="", txt;
     if(!configured()){ txt="Planilha não conectada"; }
-    else if(syncState==="err"){ cls="err"; txt="Erro ao sincronizar"; }
+    else if(syncState==="err"){ cls="err"; txt="Erro: "+(lastError||"desconhecido").slice(0,60); }
     else if(syncState==="offline"||!navigator.onLine){ cls=queue.length?"pending":""; txt=`Offline${queue.length?` · ${queue.length} pendente(s)`:""}`; }
     else if(queue.length){ cls="pending"; txt=`${queue.length} pendente(s)`; }
     else if(syncState==="ok"){ cls="ok"; txt="Planilha sincronizada"; }
@@ -3539,7 +3541,8 @@ render();
   $("cxSaveCfg").onclick=()=>{
     const n=readCfgForm();
     if(n.url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(n.url)){ $("cxCfgMsg").textContent="A URL deve começar com https://script.google.com/"; $("cxCfgMsg").className="cx-msg err"; return; }
-    const changedSheet=n.url!==cfg.url; cfg=n; localStorage.setItem(CFG_KEY,JSON.stringify(cfg));
+    n.url=n.url||SHEET_DEFAULT.url; n.token=n.token||SHEET_DEFAULT.token;
+    const changedSheet=n.url!==cfg.url; cfg=n; localStorage.setItem(CFG_KEY,JSON.stringify({key:n.key,model:n.model}));
     if(changedSheet) localStorage.removeItem(SYNCED_KEY);
     $("cxCfgModal").classList.remove("open"); toast("Configurações salvas"); updatePill(); sync();
   };
