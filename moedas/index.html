@@ -3287,6 +3287,407 @@ render();
 }
 </style>
 
+
+<!-- ===================== PLANILHA + IDENTIFICAÇÃO POR FOTO ===================== -->
+<style>
+.cx-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cx-sync{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 10px;cursor:pointer}
+.cx-sync i{width:8px;height:8px;border-radius:50%;background:#6b7280;display:inline-block}
+.cx-sync.ok i{background:#4ade80}.cx-sync.pending i{background:#facc15}.cx-sync.err i{background:#f87171}
+.cx-sync.busy i{animation:cxPulse 1s infinite}
+@keyframes cxPulse{50%{opacity:.25}}
+.cx-gear{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;width:36px;height:32px;font-size:16px;cursor:pointer}
+.cx-fab{position:fixed;right:18px;bottom:22px;z-index:50;width:66px;height:66px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-dark);
+  box-shadow:0 8px 24px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cx-fab svg{width:30px;height:30px}
+.cx-modal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.72);display:none;align-items:flex-end;justify-content:center}
+.cx-modal.open{display:flex}
+.cx-sheet{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 14px 22px}
+@media(min-width:620px){.cx-modal{align-items:center}.cx-sheet{border-radius:18px}}
+.cx-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.cx-head h2{margin:0;font-size:18px}
+.cx-x{background:none;border:0;color:var(--muted);font-size:26px;cursor:pointer;line-height:1}
+.cx-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cx-btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:11px;padding:13px 10px;font-weight:800;font-size:14px;cursor:pointer}
+.cx-btn.primary{background:var(--accent);color:var(--accent-dark);border-color:var(--accent)}
+.cx-btn:disabled{opacity:.5}
+.cx-preview{width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:#000;margin:10px 0;display:none}
+.cx-msg{font-size:13px;color:var(--muted);text-align:center;margin:10px 0}
+.cx-msg.err{color:#f87171}
+.cx-spin{width:30px;height:30px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:cxSpin .8s linear infinite;margin:14px auto}
+@keyframes cxSpin{to{transform:rotate(360deg)}}
+.cx-result{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:var(--bg)}
+.cx-status{font-size:20px;font-weight:950;padding:10px;border-radius:10px;text-align:center;margin-bottom:10px}
+.cx-status.have{background:rgba(74,222,128,.14);color:#4ade80}
+.cx-status.miss{background:rgba(214,178,94,.16);color:var(--accent)}
+.cx-status.unk{background:rgba(156,163,175,.14);color:var(--muted)}
+.cx-title{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900}
+.cx-title img{width:28px;height:19px;border-radius:2px}
+.cx-sub{font-size:13px;color:var(--muted);margin:4px 0 8px}
+.cx-desc{font-size:12px;color:var(--muted);line-height:1.35;margin-bottom:10px}
+.cx-alts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cx-alt{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:5px 9px;font-size:11px;cursor:pointer}
+.cx-alt.sel{border-color:var(--accent);color:var(--accent)}
+.cx-field{display:block;margin-bottom:12px}
+.cx-field span{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px}
+.cx-field input,.cx-field select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:14px}
+.cx-help{font-size:11px;color:var(--muted);line-height:1.4;margin:-4px 0 12px}
+.cx-toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:200;background:#f5f7fa;color:#111;font-weight:800;font-size:13px;padding:10px 14px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}
+.cx-toast.show{opacity:1}
+</style>
+
+<button class="cx-fab" id="cxFab" aria-label="Identificar moeda pela foto">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg>
+</button>
+
+<div class="cx-modal" id="cxIdModal">
+  <div class="cx-sheet">
+    <div class="cx-head"><h2>Identificar moeda</h2><button class="cx-x" data-close>×</button></div>
+    <div class="cx-btns">
+      <button class="cx-btn primary" id="cxCamBtn">📷 Tirar foto</button>
+      <button class="cx-btn" id="cxGalBtn">🖼️ Da galeria</button>
+    </div>
+    <input type="file" id="cxCam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="cxGal" accept="image/*" hidden>
+    <img id="cxPreview" class="cx-preview" alt="">
+    <div id="cxOut"></div>
+  </div>
+</div>
+
+<div class="cx-modal" id="cxCfgModal">
+  <div class="cx-sheet">
+    <div class="cx-head"><h2>Configurações</h2><button class="cx-x" data-close>×</button></div>
+    <label class="cx-field"><span>URL do Apps Script (planilha)</span><input id="cxUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+    <label class="cx-field"><span>Senha (TOKEN do Apps Script)</span><input id="cxToken" autocomplete="off"></label>
+    <label class="cx-field"><span>Chave da API OpenAI</span><input id="cxKey" type="password" placeholder="sk-…" autocomplete="off"></label>
+    <label class="cx-field"><span>Modelo de reconhecimento</span>
+      <select id="cxModel">
+        <option value="gpt-6.1-terra">gpt-6.1-terra — equilibrado (recomendado)</option>
+        <option value="gpt-6.2-sol">gpt-6.2-sol — mais preciso, mais caro</option>
+        <option value="gpt-6-luna">gpt-6-luna — mais barato e rápido</option>
+      </select>
+    </label>
+    <div class="cx-help">Tudo isso fica guardado só neste aparelho. A chave da OpenAI vai direto do seu celular para a OpenAI.</div>
+    <div class="cx-btns">
+      <button class="cx-btn" id="cxTest">Testar planilha</button>
+      <button class="cx-btn primary" id="cxSaveCfg">Salvar</button>
+    </div>
+    <div id="cxCfgMsg" class="cx-msg"></div>
+  </div>
+</div>
+<div class="cx-toast" id="cxToast"></div>
+
+<script>
+(function(){
+  const CFG_KEY="colecao-config-v1", QUEUE_KEY="colecao-sync-queue-v1", SYNCED_KEY="colecao-synced-once-v1";
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let cfg=JSON.parse(localStorage.getItem(CFG_KEY)||"{}");
+  let queue=JSON.parse(localStorage.getItem(QUEUE_KEY)||"[]");
+  const pendingDetail={};          // id -> detalhes vindos da IA para a próxima gravação
+  let syncState="idle", syncBusy=false, lastError="";
+
+  /* ---------- catálogo ---------- */
+  const brAll=()=>brazilCoins.concat(brazilNotes);
+  const worldId=c=>"mundo|"+c;
+  const isWorldId=id=>id.startsWith("mundo|");
+  function itemFor(id){
+    const extra=pendingDetail[id]||{};
+    if(isWorldId(id)){
+      const name=id.slice(6), c=coins.find(x=>x[0]===name)||[name,"",""];
+      return Object.assign({id,secao:"Mundo",nome:name,valor:c[1],ano:"",periodo:c[2]&&c[2]!=="Personalizado"?coinPeriod(c[0],c[1],c[2]):"",origem:"Manual",obs:""},extra);
+    }
+    const b=brAll().find(x=>x.id===id)||{};
+    return Object.assign({id,secao:id.startsWith("note|")?"Brasil — cédula":"Brasil — moeda",nome:b.pattern||"",valor:b.value||"",ano:b.year||"",periodo:"",origem:"Manual",obs:b.note||""},extra);
+  }
+  function hasId(id){ return isWorldId(id)?owned.has(id.slice(6)):brOwned.has(id); }
+
+  /* ---------- fila de sincronização ---------- */
+  function persistQueue(){ localStorage.setItem(QUEUE_KEY,JSON.stringify(queue)); updatePill(); }
+  function enqueue(op){
+    const id=op.action==="upsert"?op.item.id:op.id;
+    queue=queue.filter(o=>(o.action==="upsert"?o.item.id:o.id)!==id);
+    queue.push(op); persistQueue();
+  }
+  let prevW=new Set(owned), prevB=new Set(brOwned);
+  function diffAndQueue(){
+    owned.forEach(c=>{ if(!prevW.has(c)) enqueue({action:"upsert",item:itemFor(worldId(c))}); });
+    prevW.forEach(c=>{ if(!owned.has(c)) enqueue({action:"delete",id:worldId(c)}); });
+    brOwned.forEach(id=>{ if(!prevB.has(id)) enqueue({action:"upsert",item:itemFor(id)}); });
+    prevB.forEach(id=>{ if(!brOwned.has(id)) enqueue({action:"delete",id}); });
+    for(const k in pendingDetail) delete pendingDetail[k];
+    prevW=new Set(owned); prevB=new Set(brOwned);
+    flushSoon();
+  }
+  const _save=save, _saveBrazil=saveBrazil;
+  save=function(){ _save(); diffAndQueue(); };
+  saveBrazil=function(){ _saveBrazil(); diffAndQueue(); };
+
+  function rerender(){
+    render();
+    if(brasilSection.classList.contains("active")) renderBrazil();
+    if(mapSection.classList.contains("active")) renderWorldMap();
+  }
+
+  /* aplica o que veio da planilha (+ o que ainda está na fila) */
+  function applyRows(rows){
+    const w=new Set(), b=new Set();
+    let customChanged=false;
+    for(const r of rows){
+      if(!r.id) continue;
+      if(isWorldId(r.id)){
+        const name=r.id.slice(6); w.add(name);
+        if(!coins.some(x=>x[0]===name)){
+          const c=[name,r.valor||"—","Personalizado"];
+          coins.push(c); customCoins.push(c); customChanged=true;
+        }
+      } else b.add(r.id);
+    }
+    for(const op of queue){
+      const id=op.action==="upsert"?op.item.id:op.id, set=isWorldId(id)?w:b, key=isWorldId(id)?id.slice(6):id;
+      if(op.action==="upsert") set.add(key); else set.delete(key);
+    }
+    if(customChanged){ coins.sort((a,b)=>a[0].localeCompare(b[0],"pt-BR")); saveCustom(); }
+    owned.clear(); w.forEach(x=>owned.add(x));
+    brOwned.clear(); b.forEach(x=>brOwned.add(x));
+    prevW=new Set(owned); prevB=new Set(brOwned);
+    _save(); _saveBrazil();
+    rerender();
+  }
+
+  const configured=()=>!!(cfg.url&&cfg.token);
+  async function api(method,body){
+    let url=cfg.url, opt={method};
+    if(method==="GET") url+=(url.includes("?")?"&":"?")+"token="+encodeURIComponent(cfg.token)+"&_="+Date.now();
+    else { opt.headers={"Content-Type":"text/plain;charset=utf-8"}; opt.body=JSON.stringify(Object.assign({token:cfg.token},body)); }
+    const res=await fetch(url,opt);
+    const data=await res.json().catch(()=>{ throw new Error("Resposta inválida da planilha (confira a URL /exec)"); });
+    if(!data.ok) throw new Error(data.error||"erro na planilha");
+    return data;
+  }
+
+  async function sync(){
+    if(!configured()||syncBusy) return;
+    if(!navigator.onLine){ syncState="offline"; updatePill(); return; }
+    syncBusy=true; updatePill();
+    try{
+      let data;
+      if(queue.length){
+        const sent=queue.slice();
+        data=await api("POST",{ops:sent});
+        queue=queue.filter(o=>!sent.includes(o)); persistQueue();
+      } else {
+        data=await api("GET");
+        // primeira conexão com planilha vazia: envia a coleção que já está no aparelho
+        if(!data.rows.length && !localStorage.getItem(SYNCED_KEY) && (owned.size||brOwned.size)){
+          owned.forEach(c=>enqueue({action:"upsert",item:itemFor(worldId(c))}));
+          brOwned.forEach(id=>enqueue({action:"upsert",item:itemFor(id)}));
+          const sent=queue.slice();
+          data=await api("POST",{ops:sent});
+          queue=queue.filter(o=>!sent.includes(o)); persistQueue();
+        }
+      }
+      localStorage.setItem(SYNCED_KEY,"1");
+      applyRows(data.rows);
+      syncState="ok"; lastError="";
+    }catch(e){ syncState="err"; lastError=e.message||String(e); }
+    syncBusy=false; updatePill();
+  }
+  let flushTimer=null;
+  function flushSoon(){ clearTimeout(flushTimer); flushTimer=setTimeout(sync,700); }
+
+  /* ---------- barra superior ---------- */
+  const bar=document.createElement("div");
+  bar.className="cx-topbar";
+  bar.innerHTML=`<button class="cx-sync" id="cxPill"><i></i><span>—</span></button><button class="cx-gear" id="cxGear" aria-label="Configurações">⚙</button>`;
+  document.querySelector(".wrap").prepend(bar);
+  function updatePill(){
+    const p=$("cxPill"); if(!p) return;
+    let cls="", txt;
+    if(!configured()){ txt="Planilha não conectada"; }
+    else if(syncState==="err"){ cls="err"; txt="Erro ao sincronizar"; }
+    else if(syncState==="offline"||!navigator.onLine){ cls=queue.length?"pending":""; txt=`Offline${queue.length?` · ${queue.length} pendente(s)`:""}`; }
+    else if(queue.length){ cls="pending"; txt=`${queue.length} pendente(s)`; }
+    else if(syncState==="ok"){ cls="ok"; txt="Planilha sincronizada"; }
+    else txt="Conectando…";
+    p.className="cx-sync "+cls+(syncBusy?" busy":"");
+    p.querySelector("span").textContent=txt;
+    p.title=lastError;
+  }
+  $("cxPill").onclick=()=>{ if(!configured()) openCfg(); else if(syncState==="err") toast(lastError); else sync(); };
+
+  /* ---------- modais ---------- */
+  function openModal(id){ $(id).classList.add("open"); }
+  document.querySelectorAll(".cx-modal").forEach(m=>{
+    m.addEventListener("click",e=>{ if(e.target===m||e.target.hasAttribute("data-close")) m.classList.remove("open"); });
+  });
+  let toastT; function toast(t){ const el=$("cxToast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),2600); }
+
+  function openCfg(){
+    $("cxUrl").value=cfg.url||""; $("cxToken").value=cfg.token||""; $("cxKey").value=cfg.key||"";
+    $("cxModel").value=cfg.model||"gpt-6.1-terra"; $("cxCfgMsg").textContent=""; $("cxCfgMsg").className="cx-msg";
+    openModal("cxCfgModal");
+  }
+  function readCfgForm(){ return {url:$("cxUrl").value.trim(),token:$("cxToken").value.trim(),key:$("cxKey").value.trim(),model:$("cxModel").value}; }
+  $("cxGear").onclick=openCfg;
+  $("cxSaveCfg").onclick=()=>{
+    const n=readCfgForm();
+    if(n.url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(n.url)){ $("cxCfgMsg").textContent="A URL deve começar com https://script.google.com/"; $("cxCfgMsg").className="cx-msg err"; return; }
+    const changedSheet=n.url!==cfg.url; cfg=n; localStorage.setItem(CFG_KEY,JSON.stringify(cfg));
+    if(changedSheet) localStorage.removeItem(SYNCED_KEY);
+    $("cxCfgModal").classList.remove("open"); toast("Configurações salvas"); updatePill(); sync();
+  };
+  $("cxTest").onclick=async()=>{
+    const old=cfg; cfg=Object.assign({},cfg,readCfgForm());
+    const m=$("cxCfgMsg"); m.className="cx-msg"; m.textContent="Testando…";
+    try{ const d=await api("GET"); m.textContent=`✅ Conectado! ${d.rows.length} item(ns) na planilha.`; }
+    catch(e){ m.className="cx-msg err"; m.textContent="❌ "+e.message; }
+    cfg=old;
+  };
+
+  /* ---------- identificação por foto ---------- */
+  $("cxFab").onclick=()=>{ $("cxPreview").style.display="none"; $("cxOut").innerHTML=""; openModal("cxIdModal"); };
+  $("cxCamBtn").onclick=()=>$("cxCam").click();
+  $("cxGalBtn").onclick=()=>$("cxGal").click();
+  ["cxCam","cxGal"].forEach(id=>$(id).addEventListener("change",e=>{ const f=e.target.files[0]; e.target.value=""; if(f) handlePhoto(f); }));
+
+  function shrink(file,max=1600){
+    return new Promise((ok,fail)=>{
+      const img=new Image(), url=URL.createObjectURL(file);
+      img.onload=()=>{ const s=Math.min(1,max/Math.max(img.width,img.height));
+        const c=document.createElement("canvas"); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg",.85)); };
+      img.onerror=()=>fail(new Error("Não consegui abrir a foto"));
+      img.src=url;
+    });
+  }
+
+  function catalogText(){
+    const w=coins.map(c=>`mundo|${c[0]} :: ${c[1]} (${c[2]||"Personalizado"})`).join("\n");
+    const b=brAll().map(x=>`${x.id}${x.note?` :: ${x.note}`:""}`).join("\n");
+    return `CATÁLOGO MUNDO (um item por país/padrão monetário):\n${w}\n\nCATÁLOGO BRASIL (moedas "coin|" e cédulas "note|"):\n${b}`;
+  }
+  const SCHEMA={type:"object",additionalProperties:false,required:["moedas","observacao"],properties:{
+    observacao:{type:"string"},
+    moedas:{type:"array",items:{type:"object",additionalProperties:false,
+      required:["catalogo_id","alternativas","pais","moeda","valor","ano","tipo","descricao","confianca"],
+      properties:{catalogo_id:{type:"string"},alternativas:{type:"array",items:{type:"string"}},pais:{type:"string"},
+        moeda:{type:"string"},valor:{type:"string"},ano:{type:"string"},tipo:{type:"string",enum:["moeda","cedula"]},
+        descricao:{type:"string"},confianca:{type:"number"}}}}}};
+
+  async function askOpenAI(dataUrl){
+    const model=cfg.model||"gpt-6.1-terra";
+    const body={model,
+      instructions:"Você é um numismata especialista. Identifique cada moeda ou cédula visível na foto (pode haver várias). "+
+        "Para cada uma, escolha em 'catalogo_id' o ID EXATO do catálogo fornecido (a parte antes de ' :: '). "+
+        "Para moedas do Brasil no padrão Real, o ID inclui o ano: leia o ano gravado. Se o ano estiver ilegível, escolha o mais provável e liste outros anos em 'alternativas'. "+
+        "Para países, escolha o padrão monetário certo (ex.: 'Alemanha — Marco' vs 'Alemanha' euro) pela moeda/legenda/ano. "+
+        "Se não houver item correspondente no catálogo, deixe catalogo_id vazio e preencha país e moeda mesmo assim. "+
+        "'alternativas': até 3 outros IDs do catálogo possíveis. 'confianca' de 0 a 1. "+
+        "'descricao': curta, em português, com o que você viu (legendas, metal, detalhes) e, se souber, se é comum ou rara. "+
+        "Se não houver moeda na foto, retorne moedas vazio e explique em 'observacao'.",
+      input:[{role:"user",content:[
+        {type:"input_text",text:catalogText()},
+        {type:"input_image",image_url:dataUrl,detail:"high"}]}],
+      text:{format:{type:"json_schema",name:"identificacao_moedas",strict:true,schema:SCHEMA}}};
+    if(/^(gpt-[56]|o\d)/.test(model)) body.reasoning={effort:"low"};
+    const res=await fetch("https://api.openai.com/v1/responses",{method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},body:JSON.stringify(body)});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error?.message||("Erro OpenAI "+res.status));
+    let txt=data.output_text||"";
+    if(!txt) for(const o of data.output||[]) for(const c of o.content||[]) if(c.type==="output_text") txt+=c.text;
+    if(!txt) throw new Error("A OpenAI não devolveu resposta");
+    return JSON.parse(txt);
+  }
+
+  const validId=id=>{ if(!id) return false; return isWorldId(id)?coins.some(c=>c[0]===id.slice(6)):brAll().some(x=>x.id===id); };
+  function resolve(m){
+    const ids=[m.catalogo_id,...(m.alternativas||[])].filter(validId);
+    if(!ids.length && m.pais){
+      const p=m.pais.toLocaleLowerCase("pt-BR"); const hit=coins.find(c=>c[0].toLocaleLowerCase("pt-BR")===p)||coins.find(c=>c[0].toLocaleLowerCase("pt-BR").startsWith(p));
+      if(hit) ids.push(worldId(hit[0]));
+    }
+    return [...new Set(ids)];
+  }
+  function label(id){
+    if(isWorldId(id)){ const c=coins.find(x=>x[0]===id.slice(6)); return c?`${c[0]} · ${c[1]}`:id.slice(6); }
+    const b=brAll().find(x=>x.id===id); return b?`${b.value} · ${b.pattern}${b.year&&b.pattern==="Real"?" · "+b.year:""}`:id;
+  }
+
+  let results=[];
+  async function handlePhoto(file){
+    const out=$("cxOut"), prev=$("cxPreview");
+    if(!cfg.key){ out.innerHTML=`<div class="cx-msg err">Coloque sua chave da OpenAI nas Configurações (⚙).</div>`; return; }
+    try{
+      const dataUrl=await shrink(file);
+      prev.src=dataUrl; prev.style.display="block";
+      out.innerHTML=`<div class="cx-spin"></div><div class="cx-msg">Identificando…</div>`;
+      const r=await askOpenAI(dataUrl);
+      results=(r.moedas||[]).map(m=>({m,ids:resolve(m),sel:0}));
+      if(!results.length){ out.innerHTML=`<div class="cx-msg">${esc(r.observacao||"Nenhuma moeda reconhecida. Tente outra foto, mais perto e com boa luz.")}</div>`; return; }
+      drawResults(r.observacao);
+    }catch(e){ out.innerHTML=`<div class="cx-msg err">❌ ${esc(e.message)}</div>`; }
+  }
+
+  function drawResults(obs){
+    const out=$("cxOut");
+    out.innerHTML=(results.length>1?`<div class="cx-msg">${results.length} itens encontrados</div>`:"")+results.map((r,i)=>{
+      const m=r.m, id=r.ids[r.sel];
+      const conf=Math.round((m.confianca||0)*100);
+      let status, actions;
+      if(!id){
+        status=`<div class="cx-status unk">❔ Fora do catálogo</div>`;
+        actions=m.pais?`<button class="cx-btn primary" data-act="custom" data-i="${i}" style="width:100%">➕ Adicionar "${esc(m.pais)}" como novo</button>`:"";
+      } else if(hasId(id)){
+        status=`<div class="cx-status have">✅ JÁ TEM</div>`;
+        actions=`<button class="cx-btn" data-act="goto" data-i="${i}" style="width:100%">Ver na coleção</button>`;
+      } else {
+        status=`<div class="cx-status miss">⭐ FALTA NA COLEÇÃO</div>`;
+        actions=`<button class="cx-btn primary" data-act="add" data-i="${i}" style="width:100%">➕ Adicionar à coleção</button>`;
+      }
+      const country=id&&isWorldId(id)?id.slice(6):(id?"Brasil":m.pais);
+      const flag=flagUrl(country)||(id&&!isWorldId(id)?"https://flagcdn.com/w40/br.png":"");
+      const alts=r.ids.length>1?`<div class="cx-alts">${r.ids.map((a,j)=>`<button class="cx-alt ${j===r.sel?"sel":""}" data-i="${i}" data-j="${j}">${esc(label(a))}</button>`).join("")}</div>`:"";
+      return `<div class="cx-result">${status}
+        <div class="cx-title">${flag?`<img src="${esc(flag)}" alt="">`:""}${esc(id?label(id):`${m.pais} · ${m.moeda}`)}</div>
+        <div class="cx-sub">${esc([m.valor,m.ano,m.tipo==="cedula"?"cédula":""].filter(Boolean).join(" · "))} · confiança ${conf}%</div>
+        <div class="cx-desc">${esc(m.descricao)}</div>${alts}${actions}</div>`;
+    }).join("")+(obs?`<div class="cx-msg">${esc(obs)}</div>`:"");
+  }
+
+  $("cxOut").addEventListener("click",e=>{
+    const alt=e.target.closest(".cx-alt");
+    if(alt){ results[+alt.dataset.i].sel=+alt.dataset.j; drawResults(); return; }
+    const btn=e.target.closest("[data-act]"); if(!btn) return;
+    const r=results[+btn.dataset.i], m=r.m;
+    const det={origem:"IA",obs:m.descricao};
+    if(btn.dataset.act==="add"){
+      const id=r.ids[r.sel];
+      if(isWorldId(id)){ pendingDetail[id]=Object.assign(det,{valor:[m.moeda,m.valor].filter(Boolean).join(" — "),ano:m.ano}); owned.add(id.slice(6)); save(); render(); }
+      else { pendingDetail[id]=det; brOwned.add(id); saveBrazil(); if(brasilSection.classList.contains("active")) renderBrazil(); }
+      toast("Adicionada à coleção ✅"); drawResults();
+    } else if(btn.dataset.act==="custom"){
+      const name=m.pais.trim(); if(!coins.some(c=>c[0]===name)){ const c=[name,m.moeda||"—","Personalizado"]; coins.push(c); customCoins.push(c); coins.sort((a,b)=>a[0].localeCompare(b[0],"pt-BR")); saveCustom(); }
+      const id=worldId(name); pendingDetail[id]=Object.assign(det,{valor:[m.moeda,m.valor].filter(Boolean).join(" — "),ano:m.ano});
+      owned.add(name); save(); render(); r.ids=[id]; r.sel=0; toast("Adicionada como novo item ✅"); drawResults();
+    } else if(btn.dataset.act==="goto"){
+      const id=r.ids[r.sel]; $("cxIdModal").classList.remove("open");
+      if(isWorldId(id)){ document.querySelector('.main-tab[data-main="world"]').click(); currentTab="owned"; search.value=id.slice(6); render(); }
+      else { document.querySelector('.main-tab[data-main="brasil"]').click(); document.querySelector('.br-state-tab[data-brstate="owned"]').click(); const b=brAll().find(x=>x.id===id); brSearch.value=b?b.value:""; renderBrazil(); }
+      window.scrollTo({top:0});
+    }
+  });
+
+  /* ---------- gatilhos de sync ---------- */
+  window.addEventListener("online",()=>{ syncState="idle"; sync(); });
+  window.addEventListener("offline",()=>{ syncState="offline"; updatePill(); });
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") sync(); });
+  setInterval(()=>{ if(queue.length) sync(); },30000);
+  updatePill();
+  if(configured()) sync(); else if(!localStorage.getItem(CFG_KEY)) setTimeout(openCfg,400);
+})();
+</script>
 </body>
 </html>
 
