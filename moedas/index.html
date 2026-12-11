@@ -3357,8 +3357,6 @@ render();
 <div class="cx-modal" id="cxCfgModal">
   <div class="cx-sheet">
     <div class="cx-head"><h2>Configurações</h2><button class="cx-x" data-close>×</button></div>
-    <label class="cx-field"><span>URL do Apps Script (planilha)</span><input id="cxUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
-    <label class="cx-field"><span>Senha (TOKEN do Apps Script)</span><input id="cxToken" autocomplete="off"></label>
     <label class="cx-field"><span>Chave da API OpenAI</span><input id="cxKey" type="password" placeholder="sk-…" autocomplete="off"></label>
     <label class="cx-field"><span>Modelo de reconhecimento</span>
       <select id="cxModel">
@@ -3367,7 +3365,11 @@ render();
         <option value="gpt-6-luna">gpt-6-luna — mais barato e rápido</option>
       </select>
     </label>
-    <div class="cx-help">Tudo isso fica guardado só neste aparelho. A chave da OpenAI vai direto do seu celular para a OpenAI.</div>
+    <div class="cx-help">A chave fica guardada só neste aparelho e vai direto do seu celular para a OpenAI.</div>
+    <details style="margin-bottom:12px"><summary class="cx-help" style="cursor:pointer;margin:0 0 8px">Avançado: conexão da planilha</summary>
+      <label class="cx-field"><span>URL do Apps Script</span><input id="cxUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+      <label class="cx-field"><span>Senha (TOKEN)</span><input id="cxToken" autocomplete="off"></label>
+    </details>
     <div class="cx-btns">
       <button class="cx-btn" id="cxTest">Testar planilha</button>
       <button class="cx-btn primary" id="cxSaveCfg">Salvar</button>
@@ -3382,7 +3384,11 @@ render();
   const CFG_KEY="colecao-config-v1", QUEUE_KEY="colecao-sync-queue-v1", SYNCED_KEY="colecao-synced-once-v1";
   const $=id=>document.getElementById(id);
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  // Planilha embutida (uso pessoal): o app já sai conectado, só falta a chave da OpenAI.
+  const SHEET_DEFAULT={url:"https://script.google.com/macros/s/AKfycbzWLadC1BrffDeA20WuG5sM1kADVumohmCpToZOY7a1i6zkLuIC1Mup4xn3AvjIR0gv/exec",token:"moedas-10a77c605709"};
   let cfg=JSON.parse(localStorage.getItem(CFG_KEY)||"{}");
+  if(cfg.url && !/\/exec\/?$/.test(cfg.url)) cfg.url="";   // URL antiga/errada salva antes
+  if(!cfg.url && SHEET_DEFAULT.url.startsWith("https://")){ cfg.url=SHEET_DEFAULT.url; cfg.token=SHEET_DEFAULT.token; }
   let queue=JSON.parse(localStorage.getItem(QUEUE_KEY)||"[]");
   const pendingDetail={};          // id -> detalhes vindos da IA para a próxima gravação
   let syncState="idle", syncBusy=false, lastError="";
@@ -3685,7 +3691,8 @@ render();
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") sync(); });
   setInterval(()=>{ if(queue.length) sync(); },30000);
   updatePill();
-  if(configured()) sync(); else if(!localStorage.getItem(CFG_KEY)) setTimeout(openCfg,400);
+  if(configured()) sync();
+  if(!cfg.key) setTimeout(openCfg,400);
 })();
 </script>
 </body>
